@@ -66,13 +66,15 @@ export const goToPage = (newPage, data) => {
         });
     }
 
-    if (newPage === USER_POSTS_PAGE) {
-      // @@TODO: реализовать получение постов юзера из API
-      console.log("Открываю страницу пользователя: ", data.userId);
-      page = USER_POSTS_PAGE;
-      posts = [];
-      return renderApp();
-    }
+    
+      // @@TODO: реализовано получение постов юзера из API
+     if (newPage === USER_POSTS_PAGE) {
+  console.log("Переход на страницу пользователя:", data);
+  page = USER_POSTS_PAGE;
+  window.currentUserId = data.userId;
+  window.currentUserName = data.userName;
+  return renderApp();
+}
 
     page = newPage;
     renderApp();
@@ -123,11 +125,26 @@ const renderApp = () => {
     });
   }
 
-  if (page === USER_POSTS_PAGE) {
-    // @TODO: реализовать страницу с фотографиями отдельного пользвателя
-    appEl.innerHTML = "Здесь будет страница фотографий пользователя";
-    return;
-  }
+
+    // @TODO: реализована страница с фотографиями отдельного пользвателя
+   if (page === USER_POSTS_PAGE) {
+  console.log("Рендер страницы пользователя:", window.currentUserId, window.currentUserName);
+  import("./components/user-posts-page-component.js").then(({ renderUserPostsPageComponent }) => {
+    renderUserPostsPageComponent({
+      appEl,
+      userId: window.currentUserId,
+      userName: window.currentUserName,
+    });
+  });
+  return;
+}
 };
 
 goToPage(POSTS_PAGE);
+
+export { getToken };
+
+
+
+
+
