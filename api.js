@@ -22,7 +22,6 @@ export function getPosts({ token }) {
     });
 }
 
-// Функция для получения постов конкретного пользователя
 export function getUserPosts({ token, userId }) {
   return fetch(`${postsHost}/user/${userId}`, {
     method: "GET",
@@ -44,34 +43,22 @@ export function getUserPosts({ token, userId }) {
     });
 }
 
-// Функция для добавления поста
 export function addPost({ token, description, imageUrl }) {
+  const body = JSON.stringify({
+    description: description,
+    imageUrl: imageUrl
+  });
+  
   return fetch(postsHost, {
     method: "POST",
     headers: {
-      Authorization: token,
-      "Content-Type": "application/json",
+      Authorization: token
     },
-    body: JSON.stringify({
-      description,
-      imageUrl,
-    }),
+    body: body
   })
-    .then((response) => {
-      if (response.status === 401) {
-        throw new Error("Нет авторизации");
-      }
-      if (response.status === 400) {
-        throw new Error("Неверные данные");
-      }
-      return response.json();
-    })
-    .then((data) => {
-      return data.post;
-    });
+  .then(response => response.json());
 }
 
-// Функция для лайка/дизлайка
 export function toggleLike({ token, postId }) {
   return fetch(`${postsHost}/${postId}/like`, {
     method: "POST",
@@ -79,13 +66,9 @@ export function toggleLike({ token, postId }) {
       Authorization: token,
     },
   })
-    .then((response) => {
-      if (response.status === 401) {
-        throw new Error("Нет авторизации");
-      }
-      return response.json();
-    })
-    .then((data) => {
+    .then(response => response.json())
+    .then(data => {
+      console.log("toggleLike ответ:", data);
       return data.post;
     });
 }
