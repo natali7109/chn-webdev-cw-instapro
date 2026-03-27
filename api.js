@@ -3,7 +3,6 @@
 const personalKey = "prod";
 const baseHost = "https://webdev-hw-api.vercel.app";
 const postsHost = `${baseHost}/api/v1/${personalKey}/instapro`;
-
 export function getPosts({ token }) {
   return fetch(postsHost, {
     method: "GET",
@@ -15,11 +14,68 @@ export function getPosts({ token }) {
       if (response.status === 401) {
         throw new Error("Нет авторизации");
       }
-
+      if (!response.ok) {
+        throw new Error(`Ошибка ${response.status}: ${response.statusText}`);
+      }
       return response.json();
     })
     .then((data) => {
       return data.posts;
+    })
+    .catch((error) => {
+      console.error("Ошибка загрузки постов:", error);
+      throw error;
+    });
+}
+
+
+export function getUserPosts({ token, userId }) {
+  return fetch(`${postsHost}/user/${userId}`, {
+    method: "GET",
+    headers: {
+      Authorization: token,
+    },
+  })
+    .then((response) => {
+      if (response.status === 401) {
+        throw new Error("Нет авторизации");
+      }
+      if (response.status === 404) {
+        throw new Error("Пользователь не найден");
+      }
+      return response.json();
+    })
+    .then((data) => {
+      return data.posts;
+    });
+}
+
+export function addPost({ token, description, imageUrl }) {
+  const body = JSON.stringify({
+    description: description,
+    imageUrl: imageUrl
+  });
+  
+  return fetch(postsHost, {
+    method: "POST",
+    headers: {
+      Authorization: token
+    },
+    body: body
+  })
+  .then(response => response.json());
+}
+
+export function toggleLike({ token, postId }) {
+  return fetch(`${postsHost}/${postId}/like`, {
+    method: "POST",
+    headers: {
+      Authorization: token,
+    },
+  })
+    .then(response => response.json())
+    .then(data => {
+      return data.post;
     });
 }
 
@@ -67,3 +123,4 @@ export function uploadImage({ file }) {
     return response.json();
   });
 }
+

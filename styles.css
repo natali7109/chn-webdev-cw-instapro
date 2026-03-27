@@ -196,3 +196,25 @@
   width: 100%;
   text-align: center;
 }
+/* добавлено*/
+.add-post-form {
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 12px;
+}
+.add-post-form textarea {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+}
+.preview-image {
+  max-width: 100%;
+  margin: 10px 0;
+}
+#submit-post-button, #cancel-button {
+  padding: 10px 20px;
+  margin: 5px;
+  cursor: pointer;
+}
