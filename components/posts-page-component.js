@@ -36,7 +36,7 @@ export async function renderPostsPageComponent({ appEl }) {
   try {
     const token = getToken();
     let posts = await getPosts({ token });
-    console.log("Посты загружены:", posts.length);
+    
 
     const updatePostInDOM = (postId, updatedPost) => {
       const postElement = document.querySelector(`.post[data-post-id="${postId}"]`);
@@ -105,42 +105,47 @@ export async function renderPostsPageComponent({ appEl }) {
 
       renderHeaderComponent({ element: document.querySelector(".header-container") });
 
-      // Лайки (исправлено: используем posts, а не userPosts)
-      for (let likeButton of document.querySelectorAll(".like-button")) {
-        likeButton.addEventListener("click", async (event) => {
-          event.stopPropagation();
-          const postId = likeButton.dataset.postId;
-          const postIndex = posts.findIndex((p) => p.id === postId);
-          if (postIndex === -1) return;
+      // Лайки
+for (let likeButton of document.querySelectorAll(".like-button")) {
+  likeButton.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    
+    // Проверка авторизации
+    const token = getToken();
+    if (!token) {
+      alert("Чтобы ставить лайки, нужно авторизоваться");
+      return;
+    }
+    
+    const postId = likeButton.dataset.postId;
+    const postIndex = posts.findIndex((p) => p.id === postId);
+    if (postIndex === -1) return;
 
-          const currentPost = posts[postIndex];
-          const wasLiked = currentPost.isLiked;
-          const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+    const currentPost = posts[postIndex];
+    const wasLiked = currentPost.isLiked;
+    const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
 
-          const updatedPost = {
-            ...currentPost,
-            isLiked: !wasLiked,
-            likes: wasLiked
-              ? (currentPost.likes || []).filter((l) => l.id !== currentUser.id)
-              : [...(currentPost.likes || []), { id: currentUser.id }],
-          };
+    const updatedPost = {
+      ...currentPost,
+      isLiked: !wasLiked,
+      likes: wasLiked
+        ? (currentPost.likes || []).filter((l) => l.id !== currentUser.id)
+        : [...(currentPost.likes || []), { id: currentUser.id }],
+    };
 
-          // Обновляем локально
-          posts[postIndex] = updatedPost;
-          updatePostInDOM(postId, updatedPost);
+    posts[postIndex] = updatedPost;
+    updatePostInDOM(postId, updatedPost);
 
-          // Отправляем на сервер
-          try {
-            await toggleLike({ token: getToken(), postId });
-            console.log("Запрос на сервер отправлен");
-          } catch (error) {
-            console.error("Ошибка лайка:", error);
-            // Откат при ошибке
-            posts[postIndex] = currentPost;
-            updatePostInDOM(postId, currentPost);
-          }
-        });
-      }
+    try {
+      await toggleLike({ token, postId });
+     
+    } catch (error) {
+      console.error("Ошибка лайка:", error);
+      posts[postIndex] = currentPost;
+      updatePostInDOM(postId, currentPost);
+    }
+  });
+}
 
       // Переход на страницу пользователя
       for (let userEl of document.querySelectorAll(".post-header")) {
@@ -150,7 +155,7 @@ export async function renderPostsPageComponent({ appEl }) {
           const userId = userEl.dataset.userId;
           const userName = userEl.querySelector('.post-header__user-name')?.textContent || "Пользователь";
           
-          console.log("Клик по имени:", { userId, userName });
+          
           
           if (userId) {
             goToPage(USER_POSTS_PAGE, {

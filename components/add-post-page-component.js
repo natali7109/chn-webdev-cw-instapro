@@ -14,16 +14,15 @@ function getToken() {
 export function renderAddPostPageComponent({ appEl }) {
   let imageUrl = null;
   let isUploading = false;
+  let description = ""; // сохраняем описание
 
   const render = () => {
-    console.log("Рендер формы, imageUrl:", imageUrl);
-
     const appHtml = `
       <div class="page-container">
         <div class="header-container"></div>
         <div class="add-post-form">
           <h2>Добавить новый пост</h2>
-          <textarea id="post-description" placeholder="Описание..." rows="4"></textarea>
+          <textarea id="post-description" placeholder="Описание..." rows="4">${escapeHtml(description)}</textarea>
           <div id="image-upload-container"></div>
           <div id="image-preview-container">
             ${
@@ -48,6 +47,15 @@ export function renderAddPostPageComponent({ appEl }) {
       element: document.querySelector(".header-container"),
     });
 
+    // Отслеживаем изменение текста
+    const textarea = document.getElementById("post-description");
+    if (textarea) {
+      textarea.value = description;
+      textarea.addEventListener("input", (e) => {
+        description = e.target.value;
+      });
+    }
+
     const uploadContainer = document.getElementById("image-upload-container");
     if (uploadContainer) {
       const fileInput = document.createElement("input");
@@ -71,24 +79,18 @@ export function renderAddPostPageComponent({ appEl }) {
         const file = e.target.files[0];
         if (!file) return;
 
-        console.log("Начинаем загрузку файла:", file.name, file.size);
-
         isUploading = true;
-        render();
+        render(); // сохраняем description через замыкание
 
         try {
           const result = await uploadImage({ file });
-          console.log("Результат загрузки:", result);
           imageUrl = result.fileUrl || result.imageUrl;
-          console.log("Сохранен imageUrl:", imageUrl);
         } catch (error) {
-          console.error("Ошибка загрузки:", error);
-          alert("Не удалось загрузить изображение: " + error.message);
+          alert("Не удалось загрузить изображение");
           imageUrl = null;
         } finally {
           isUploading = false;
-          console.log("Загрузка завершена, кнопка активна");
-          render();
+          render(); // description сохранится
         }
       };
     }
@@ -96,13 +98,9 @@ export function renderAddPostPageComponent({ appEl }) {
     const submitButton = document.getElementById("submit-post-button");
     if (submitButton) {
       submitButton.onclick = async () => {
-        const description = document
-          .getElementById("post-description")
-          ?.value.trim();
+        const currentDescription = description.trim();
 
-        console.log("Проверка перед отправкой:", { description, imageUrl });
-
-        if (!description) {
+        if (!currentDescription) {
           alert("Введите описание поста");
           return;
         }
@@ -113,8 +111,6 @@ export function renderAddPostPageComponent({ appEl }) {
         }
 
         const token = getToken();
-        console.log("Токен:", token ? "есть" : "нет");
-
         if (!token) {
           alert("Необходимо авторизоваться");
           goToPage(AUTH_PAGE);
@@ -125,13 +121,10 @@ export function renderAddPostPageComponent({ appEl }) {
         submitButton.textContent = "Публикация...";
 
         try {
-          console.log("Отправляем пост:", { description, imageUrl });
-          await addPost({ token, description, imageUrl });
-          console.log("Пост успешно добавлен!");
+          await addPost({ token, description: currentDescription, imageUrl });
           goToPage(POSTS_PAGE);
         } catch (error) {
-          console.error("Ошибка публикации:", error);
-          alert("Не удалось опубликовать пост: " + error.message);
+          alert("Не удалось опубликовать пост");
           submitButton.disabled = false;
           submitButton.textContent = "Опубликовать";
         }
@@ -147,4 +140,15 @@ export function renderAddPostPageComponent({ appEl }) {
   };
 
   render();
+}
+
+// Вспомогательная функция для экранирования
+function escapeHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }

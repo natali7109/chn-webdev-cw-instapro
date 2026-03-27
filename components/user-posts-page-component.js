@@ -28,7 +28,7 @@ export async function renderUserPostsPageComponent({
 }) {
   const userPosts = allPosts.filter((post) => post.user.id === userId);
 
-  console.log(`Посты пользователя ${userName} (${userId}):`, userPosts.length);
+  
 
   const updatePostInDOM = (postId, updatedPost) => {
     const postElement = document.querySelector(
@@ -134,46 +134,52 @@ export async function renderUserPostsPageComponent({
     const backBtn = document.getElementById("back-to-posts");
     if (backBtn) backBtn.onclick = () => goToPage(POSTS_PAGE);
 
-    // Лайки
-    for (let likeButton of document.querySelectorAll(".like-button")) {
-      likeButton.addEventListener("click", async (event) => {
-        event.stopPropagation();
-        const postId = likeButton.dataset.postId;
-        const postIndex = userPosts.findIndex((p) => p.id === postId);
-        if (postIndex === -1) return;
-
-        const currentPost = userPosts[postIndex];
-        const wasLiked = currentPost.isLiked;
-        const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-
-        const updatedPost = {
-          ...currentPost,
-          isLiked: !wasLiked,
-          likes: wasLiked
-            ? (currentPost.likes || []).filter((l) => l.id !== currentUser.id)
-            : [...(currentPost.likes || []), { id: currentUser.id }],
-        };
-
-        // Обновляем локально
-        userPosts[postIndex] = updatedPost;
-        updatePostInDOM(postId, updatedPost);
-
-        const globalIndex = allPosts.findIndex((p) => p.id === postId);
-        if (globalIndex !== -1) allPosts[globalIndex] = updatedPost;
-
-        // Отправляем на сервер, но НЕ обновляем из ответа
-        try {
-          await toggleLike({ token: getToken(), postId });
-          console.log("Запрос на сервер отправлен");
-        } catch (error) {
-          console.error("Ошибка лайка:", error);
-          // Откат только при ошибке сети
-          userPosts[postIndex] = currentPost;
-          if (globalIndex !== -1) allPosts[globalIndex] = currentPost;
-          updatePostInDOM(postId, currentPost);
-        }
-      });
+  // Лайки
+for (let likeButton of document.querySelectorAll(".like-button")) {
+  likeButton.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    
+    // Проверка авторизации (добавить эту проверку)
+    const token = getToken();
+    if (!token) {
+      alert("Чтобы ставить лайки, нужно авторизоваться");
+      return;
     }
+    
+    const postId = likeButton.dataset.postId;
+    const postIndex = userPosts.findIndex((p) => p.id === postId);
+    if (postIndex === -1) return;
+
+    const currentPost = userPosts[postIndex];
+    const wasLiked = currentPost.isLiked;
+    const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+
+    const updatedPost = {
+      ...currentPost,
+      isLiked: !wasLiked,
+      likes: wasLiked
+        ? (currentPost.likes || []).filter((l) => l.id !== currentUser.id)
+        : [...(currentPost.likes || []), { id: currentUser.id }],
+    };
+
+    // Обновляем локально
+    userPosts[postIndex] = updatedPost;
+    updatePostInDOM(postId, updatedPost);
+
+    const globalIndex = allPosts.findIndex((p) => p.id === postId);
+    if (globalIndex !== -1) allPosts[globalIndex] = updatedPost;
+
+    try {
+      await toggleLike({ token, postId });
+    } catch (error) {
+      console.error("Ошибка лайка:", error);
+      userPosts[postIndex] = currentPost;
+      if (globalIndex !== -1) allPosts[globalIndex] = currentPost;
+      updatePostInDOM(postId, currentPost);
+    }
+  });
+}
+    
   };
   render();
 }

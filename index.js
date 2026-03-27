@@ -51,25 +51,27 @@ export const goToPage = (newPage, data) => {
     }
 
     if (newPage === POSTS_PAGE) {
-      page = LOADING_PAGE;
-      renderApp();
+  page = LOADING_PAGE;
+  renderApp();
 
-      return getPosts({ token: getToken() })
-        .then((newPosts) => {
-          page = POSTS_PAGE;
-          posts = newPosts;
-          renderApp();
-        })
-        .catch((error) => {
-          console.error(error);
-          goToPage(POSTS_PAGE);
-        });
-    }
+  return getPosts({ token: getToken() })
+    .then((newPosts) => {
+      page = POSTS_PAGE;
+      posts = newPosts;
+      renderApp();
+    })
+    .catch((error) => {
+      console.error("Ошибка загрузки:", error);
+      page = POSTS_PAGE;
+      posts = []; // пустой массив, чтобы показать сообщение об ошибке
+      renderApp();
+    });
+}
 
     
       // @@TODO: реализовано получение постов юзера из API
      if (newPage === USER_POSTS_PAGE) {
-  console.log("Переход на страницу пользователя:", data);
+
   page = USER_POSTS_PAGE;
   window.currentUserId = data.userId;
   window.currentUserName = data.userName;
@@ -113,7 +115,7 @@ const renderApp = () => {
       appEl,
       onAddPostClick({ description, imageUrl }) {
         // @TODO: реализовать добавление поста в API
-        console.log("Добавляю пост...", { description, imageUrl });
+        
         goToPage(POSTS_PAGE);
       },
     });
@@ -128,7 +130,7 @@ const renderApp = () => {
 
     // @TODO: реализована страница с фотографиями отдельного пользвателя
    if (page === USER_POSTS_PAGE) {
-  console.log("Рендер страницы пользователя:", window.currentUserId, window.currentUserName);
+  
   import("./components/user-posts-page-component.js").then(({ renderUserPostsPageComponent }) => {
     renderUserPostsPageComponent({
       appEl,
